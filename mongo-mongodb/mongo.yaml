@@ -1,0 +1,49 @@
+
+# deployment config 
+apiVersion: app/v1
+kind: Deployment
+metdata:
+  name: mongodb-deployment
+  labels:
+    app: mongodb
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:    # this will be matched against the yaml file for the service 
+        app: mongodb  # service ref 
+      template:
+        metadata:
+          labels:
+            app: mongodb
+        spec:
+          containers:
+            - name: mongodb
+              image: mongo
+              ports:
+                - containerPort:  27017
+                env:  # environment variables(must be referenced from outside)
+                - name: MONGO_INITDB_ROOT_USERNAME
+                  valueFrom: 
+                    secretKeyRef:
+                      name: mongodb-secret  # namese referenced from the secrets.yaml file 
+                      key:  mongodb-root-username
+                - name: MONGO_INITDB_ROOT_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: mongodb-secret
+                      key: mongodb-root-password
+---
+# Document #2 
+# Service config yaml begins 
+# the Service basically connects to the pod 
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb-service
+spec:
+  selector:
+    app: mongodb
+  ports:
+    - protocol: TCP
+      port: 27017
+      targetPort: 27017
